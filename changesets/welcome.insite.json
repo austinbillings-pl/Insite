@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "id": "welcome",
+  "title": "Team workspaces",
+  "description": "Add workspace data, a workspace switcher, and tests across three commits.",
+  "source": {
+    "kind": "demo",
+    "label": "studio / workspaces"
+  },
+  "commits": [
+    {
+      "id": "a3f8c21",
+      "hash": "a3f8c21d4e6b809a7f253cbc8f674ce95ab01234",
+      "message": "Lay the groundwork for team workspaces\n\nAdd workspace metadata, a switching endpoint, and a warmer dark theme.",
+      "author": "Alex Morgan",
+      "date": "2026-11-17T10:24:00-05:00",
+      "files": [
+        {
+          "path": "src/styles/tokens.ts",
+          "before": "export const theme = {\n  colors: {\n    background: '#ffffff',\n    surface: '#f5f5f5',\n    text: '#212121',\n    muted: '#757575',\n    accent: '#6b7280',\n  },\n  radius: 8,\n  spacing: 4,\n};\n",
+          "after": "export const theme = {\n  colors: {\n    background: '#131415',\n    surface: '#1c1d1f',\n    text: '#f6f4f4',\n    muted: '#85868a',\n    accent: '#47ebe8',\n  },\n  radius: 12,\n  spacing: 4,\n};\n",
+          "status": "modified"
+        },
+        {
+          "path": "src/api/workspaces.ts",
+          "before": "import { client } from './client';\n\nexport interface Workspace {\n  id: string;\n  name: string;\n}\n\nexport async function getWorkspaces() {\n  return client.get<Workspace[]>('/workspaces');\n}\n",
+          "after": "import { client } from './client';\n\nexport interface Workspace {\n  id: string;\n  name: string;\n  color: string;\n  memberCount: number;\n}\n\nexport async function getWorkspaces() {\n  return client.get<Workspace[]>('/workspaces');\n}\n\nexport async function switchWorkspace(id: string) {\n  await client.post('/session/workspace', { id });\n  return client.get<Workspace>(`/workspaces/${id}`);\n}\n",
+          "status": "modified"
+        },
+        {
+          "path": "src/hooks/useWorkspace.ts",
+          "before": "import { useState } from 'react';\nimport type { Workspace } from '../api/workspaces';\n\nexport function useWorkspace(initial: Workspace) {\n  const [workspace, setWorkspace] = useState(initial);\n\n  return { workspace, setWorkspace };\n}\n",
+          "after": "import { useState } from 'react';\nimport { switchWorkspace } from '../api/workspaces';\nimport type { Workspace } from '../api/workspaces';\n\nexport function useWorkspace(initial: Workspace) {\n  const [workspace, setWorkspace] = useState(initial);\n  const [pending, setPending] = useState(false);\n\n  async function select(id: string) {\n    setPending(true);\n    try {\n      setWorkspace(await switchWorkspace(id));\n    } finally {\n      setPending(false);\n    }\n  }\n\n  return { workspace, pending, select };\n}\n",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "id": "b7d92ef",
+      "hash": "b7d92efc91a045d7eb213c8a6d99248fb010abcd",
+      "message": "Introduce the workspace switcher\n\nKeep your teams one click away, with a compact menu and clear loading states.",
+      "author": "Alex Morgan",
+      "date": "2026-11-17T11:42:00-05:00",
+      "files": [
+        {
+          "path": "src/components/WorkspaceSwitcher.tsx",
+          "before": "",
+          "after": "import { useState } from 'react';\nimport type { Workspace } from '../api/workspaces';\nimport './workspace.css';\n\ntype Props = {\n  items: Workspace[];\n  activeId: string;\n  pending: boolean;\n  onSelect: (id: string) => Promise<void>;\n};\n\nexport function WorkspaceSwitcher(props: Props) {\n  const [open, setOpen] = useState(false);\n  const active = props.items.find(w => w.id === props.activeId);\n\n  return (\n    <div className=\"workspace-switcher\">\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>\n        <span className=\"workspace-dot\" style={{ background: active?.color }} />\n        {active?.name ?? 'Choose a workspace'}\n        <span aria-hidden=\"true\">\u2304</span>\n      </button>\n      {open && (\n        <ul aria-label=\"Workspaces\">\n          {props.items.map(item => (\n            <li key={item.id}>\n              <button disabled={props.pending} onClick={async () => {\n                await props.onSelect(item.id);\n                setOpen(false);\n              }}>\n                {item.name}\n                <small>{item.memberCount} members</small>\n              </button>\n            </li>\n          ))}\n        </ul>\n      )}\n    </div>\n  );\n}\n",
+          "status": "added"
+        },
+        {
+          "path": "src/components/workspace.css",
+          "before": "",
+          "after": ".workspace-switcher {\n  position: relative;\n  width: 240px;\n}\n\n.workspace-switcher button {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  padding: 12px 16px;\n  color: var(--text);\n  background: var(--surface);\n  border: 1px solid var(--border);\n  border-radius: 12px;\n  cursor: pointer;\n}\n\n.workspace-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n}\n\n.workspace-switcher ul {\n  position: absolute;\n  z-index: 10;\n  width: 100%;\n  padding: 6px;\n  list-style: none;\n  background: var(--surface);\n  border-radius: 12px;\n  box-shadow: 0 12px 32px #0003;\n}\n",
+          "status": "added"
+        },
+        {
+          "path": "src/pages/WorkspacePage.tsx",
+          "before": "import { ProjectList } from '../components/ProjectList';\nimport { useWorkspace } from '../hooks/useWorkspace';\nimport type { Workspace } from '../api/workspaces';\n\nexport function WorkspacePage({ initial }: { initial: Workspace }) {\n  const { workspace } = useWorkspace(initial);\n\n  return (\n    <main>\n      <h1>{workspace.name}</h1>\n      <ProjectList workspaceId={workspace.id} />\n    </main>\n  );\n}\n",
+          "after": "import { ProjectList } from '../components/ProjectList';\nimport { WorkspaceSwitcher } from '../components/WorkspaceSwitcher';\nimport { useWorkspace } from '../hooks/useWorkspace';\nimport type { Workspace } from '../api/workspaces';\n\ntype Props = { initial: Workspace; workspaces: Workspace[] };\n\nexport function WorkspacePage({ initial, workspaces }: Props) {\n  const { workspace, pending, select } = useWorkspace(initial);\n\n  return (\n    <main aria-busy={pending}>\n      <header>\n        <WorkspaceSwitcher\n          items={workspaces}\n          activeId={workspace.id}\n          pending={pending}\n          onSelect={select}\n        />\n      </header>\n      <h1>{workspace.name}</h1>\n      <ProjectList workspaceId={workspace.id} />\n    </main>\n  );\n}\n",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "id": "e4c109a",
+      "hash": "e4c109ab528df16594ab44c02353b7c01e9b5678",
+      "message": "Keep workspace switching predictable\n\nIgnore duplicate requests and cover successful and failed switches.",
+      "author": "Sam Rivera",
+      "date": "2026-11-17T14:08:00-05:00",
+      "files": [
+        {
+          "path": "src/hooks/useWorkspace.ts",
+          "before": "import { useState } from 'react';\nimport { switchWorkspace } from '../api/workspaces';\nimport type { Workspace } from '../api/workspaces';\n\nexport function useWorkspace(initial: Workspace) {\n  const [workspace, setWorkspace] = useState(initial);\n  const [pending, setPending] = useState(false);\n\n  async function select(id: string) {\n    setPending(true);\n    try {\n      setWorkspace(await switchWorkspace(id));\n    } finally {\n      setPending(false);\n    }\n  }\n\n  return { workspace, pending, select };\n}\n",
+          "after": "import { useState } from 'react';\nimport { switchWorkspace } from '../api/workspaces';\nimport type { Workspace } from '../api/workspaces';\n\nexport function useWorkspace(initial: Workspace) {\n  const [workspace, setWorkspace] = useState(initial);\n  const [pending, setPending] = useState(false);\n\n  async function select(id: string) {\n    if (id === workspace.id || pending) return;\n    setPending(true);\n    try {\n      setWorkspace(await switchWorkspace(id));\n    } finally {\n      setPending(false);\n    }\n  }\n\n  return { workspace, pending, select };\n}\n",
+          "status": "modified"
+        },
+        {
+          "path": "tests/useWorkspace.test.ts",
+          "before": "",
+          "after": "import { renderHook, act } from '@testing-library/react';\nimport { expect, test, vi } from 'vitest';\nimport { useWorkspace } from '../src/hooks/useWorkspace';\nimport { switchWorkspace } from '../src/api/workspaces';\n\nvi.mock('../src/api/workspaces');\n\nconst studio = {\n  id: 'studio', name: 'Design studio',\n  color: '#47ebe8', memberCount: 8,\n};\n\ntest('switches the active workspace', async () => {\n  const next = { ...studio, id: 'product', name: 'Product team' };\n  vi.mocked(switchWorkspace).mockResolvedValue(next);\n  const { result } = renderHook(() => useWorkspace(studio));\n\n  await act(() => result.current.select('product'));\n\n  expect(result.current.workspace).toEqual(next);\n  expect(result.current.pending).toBe(false);\n});\n\ntest('keeps the current workspace when the request fails', async () => {\n  vi.mocked(switchWorkspace).mockRejectedValue(new Error('Offline'));\n  const { result } = renderHook(() => useWorkspace(studio));\n\n  await act(async () => {\n    await expect(result.current.select('product')).rejects.toThrow('Offline');\n  });\n\n  expect(result.current.workspace).toEqual(studio);\n  expect(result.current.pending).toBe(false);\n});\n",
+          "status": "added"
+        }
+      ]
+    }
+  ]
+}

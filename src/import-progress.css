@@ -1,0 +1,4 @@
+.source-import-progress{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px;border:1px solid #ff5c6924;border-radius:6px;background:#ff5c6905;font-size:10px;line-height:1.5;color:#c6c8c9}
+.source-import-progress>svg{flex-shrink:0;margin-top:1px;color:var(--accent)}
+.source-import-progress>span{min-width:0;flex:1}
+.source-import-progress output{flex-shrink:0;font-family:'Red Hat Mono',monospace;color:#929698;font-size:9px;white-space:nowrap}

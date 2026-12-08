@@ -1,0 +1,59 @@
+.explorer{position:absolute;z-index:10;right:25px;top:103px;bottom:150px;width:281px;background:#1b1e1ff2;border:1px solid #3a3a3a;border-radius:11px;display:flex;flex-direction:column;box-shadow:0 5px 25px #0002;overflow:hidden;backdrop-filter:blur(18px)}
+.explorer-header{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;flex-shrink:0}
+.explorer-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;letter-spacing:-.1px}
+.explorer-count{font-size:8px;line-height:15px;min-width:17px;text-align:center;background:#333333;color:#8b8b8b;border:1px solid #414141;border-radius:4px;font-weight:400}
+.explorer-tabs{height:37px;padding:0 14px;display:flex;gap:20px;border-bottom:1px solid #3a3a3a;flex-shrink:0}
+.explorer-tab{position:relative;background:transparent;color:#7f7f7f;font-size:10px;padding:0 0 10px;display:flex;align-items:center;gap:6px;flex:1;justify-content:center}
+.explorer-tab.active{color:#e0e0e0}
+.explorer-tab.active:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:var(--accent)}
+.explorer-tab>span{font-family:'Red Hat Mono',monospace;font-size:8px;opacity:.6}
+.explorer-body{flex:1;overflow:auto;padding:8px 0;scrollbar-width:thin;scrollbar-color:#404040 transparent}
+.commit-group{padding:10px 0 8px;position:relative}
+.commit-group:not(:last-child){border-bottom:1px solid #35353535}
+.commit-row{display:flex;align-items:flex-start;padding:0 13px 0 6px;gap:2px}
+.commit-chevron{width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:transparent;color:#6b6b6b;flex-shrink:0;border-radius:4px}
+.commit-chevron:hover{color:#aeaeae;background:#ffffff05}
+.commit-label{background:transparent;text-align:left;flex:1;min-width:0;padding:2px 0 4px;display:flex;flex-direction:column;gap:7px}
+.commit-meta{display:flex;align-items:center;gap:6px;color:#898989;font-size:9px}
+.commit-meta svg{color:#878787}
+.commit-meta .mono{font-size:9px;letter-spacing:.3px}
+.commit-message{font-size:11px;line-height:1.6;color:#bababa;display:block;font-weight:400;letter-spacing:-.1px}
+.commit-author{font-size:8px;color:#6b6b6b;display:flex;align-items:center;gap:5px}
+.commit-group.selected .commit-meta{color:#bcbcbc}
+.commit-group.selected .commit-message{color:#e3e3e3}
+.commit-files{padding:6px 9px 0 28px;display:flex;flex-direction:column;gap:2px}
+.explorer-file{display:flex;align-items:center;gap:7px;min-height:29px;width:100%;background:transparent;text-align:left;padding:5px 9px;color:#909090;font-size:10px;border-radius:5px;position:relative;min-width:0}
+.explorer-file>svg{color:#797979;flex-shrink:0;width:12px;height:12px}
+.explorer-file:hover{background:#ffffff06;color:#cecece}
+.explorer-file.selected{background:#ff5c690c;color:#e1e1e1;box-shadow:inset 2px 0 #ff5c69}
+.explorer-file.selected>svg{color:#bfbfbf}
+.file-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;flex:1}
+.file-status{font-family:'Red Hat Mono',monospace;font-size:8px;color:#afa284;flex-shrink:0;margin-left:auto}
+.file-status.added{color:#a8e4a0}
+.file-status.deleted{color:#d6898a}
+.file-status.renamed{color:#afa1bf}
+.file-tree{padding:7px 8px}
+.tree-folder{width:100%;display:flex;align-items:center;gap:6px;background:transparent;color:#9e9e9e;font-size:10px;text-align:left;min-height:29px;padding:4px 7px;border-radius:5px}
+.tree-folder:hover{background:#ffffff06}
+.tree-folder>svg{color:#6d6d6d;flex-shrink:0;width:12px}
+.tree-folder>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tree-folder .muted{font-family:'Red Hat Mono',monospace;font-size:8px;flex:0}
+.tree-children{margin-left:13px;border-left:1px solid #3b3b3b66;padding-left:3px}
+.tree-children .explorer-file{font-size:9px;min-height:27px;padding-right:6px}
+.explorer-footer{height:37px;flex-shrink:0;border-top:1px solid #383838;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#727272;font-size:8px}
+.explorer-footer-hint{font-size:7px;color:#5a5a5a}
+.explorer-toggle{position:absolute;top:110px;right:27px;z-index:10;border:1px solid #414141!important;background:#1e1e1e!important;width:33px!important;height:33px!important;border-radius:7px!important}
+
+
+.explorer{width:var(--sidebar-width);top:calc(var(--header-height) + 25px);bottom:calc(var(--player-height) + var(--player-bottom) + 16px);min-height:80px;background:#1b1c1df5;border-color:#343638}
+.explorer-body{min-height:0;overscroll-behavior:contain;scrollbar-color:#434547 transparent}
+.explorer-tab:disabled{cursor:default;opacity:.28}
+.explorer-tab:disabled:hover{background:transparent}
+.commit-group.active .commit-meta{color:#e4a2a9}.commit-group.active .commit-message{color:#f1e9ea}
+.explorer-file.selected{background:#ff5c690c;color:#f0e6e7;box-shadow:inset 2px 0 var(--accent)}
+.explorer-file.selected>svg{color:#e4b0b6}
+.explorer-toggle{top:calc(var(--header-height) + 32px);background:#202122!important;border-color:#3c3e40!important}
+@media(max-width:1100px){.explorer{right:20px}.explorer-footer-hint{display:none}}
+@media(max-width:899px){.explorer{width:min(281px,calc(100% - 26px));right:13px;top:calc(var(--header-height) + 12px);box-shadow:0 5px 50px #0009;background:#1b1c1dfc}.explorer-footer-hint{display:block}}
+@media(max-width:760px){.explorer-header{height:46px}.explorer-footer{height:29px}.explorer-toggle{top:calc(var(--header-height) + 44px);right:18px}}
+@media(max-height:650px){.explorer{top:calc(var(--header-height) + 12px)}.explorer-header{height:40px}.explorer-tabs{height:31px}.explorer-footer{height:25px}.commit-group{padding-top:7px;padding-bottom:5px}.explorer-toggle{top:calc(var(--header-height) + 24px)}}
