@@ -43,24 +43,19 @@ npm run typecheck
 
 ## Configure GitHub access
 
-Each person uses their own GitHub account on their computer. Install [Git](https://git-scm.com/downloads), an SSH client, and the [GitHub CLI](https://cli.github.com/), then sign in:
+Install [Git](https://git-scm.com/downloads) and the [GitHub CLI](https://cli.github.com/). If you're already signed in to `gh` with an account that can read the repository, you're ready to import commits and pull requests. **No SSH keys are required.**
+
+To check your sign-in, run `gh auth status --hostname github.com`. If you need to sign in, run the following command and follow the browser prompts.
 
 ```sh
-gh auth login --hostname github.com --git-protocol ssh --web
-gh auth status --hostname github.com
+gh auth login --hostname github.com --git-protocol https --web
 ```
 
-Follow the prompts to sign in through your browser and add or create an SSH key. If you already use the GitHub CLI, check your existing sign-in with `gh auth status --hostname github.com` first. By default, Insite uses the active GitHub CLI account for API requests and your SSH key to download pull request history. Both need access to the repositories you want to open.
+Insite downloads pull request history over HTTPS using your GitHub CLI sign-in by default. If you've configured `gh` to use SSH for github.com, Insite tries SSH first and retries over HTTPS if SSH can't connect or authenticate. Insite leaves your global Git settings unchanged.
 
-Test SSH access once from your terminal:
+The [GitHub CLI manages credentials](https://cli.github.com/manual/gh_auth_login) in your system credential store when available, with a configuration file as a fallback. Run `gh auth status` to see the storage location. Insite does not request or save a GitHub token.
 
-```sh
-ssh -T git@github.com
-```
-
-Look for GitHub's successful-authentication message with your username. This command exits with status 1 even on success. Follow [GitHub's SSH connection guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection) for first-connection checks or troubleshooting. Keys with a passphrase must be available through your SSH agent so Insite can use them without an interactive prompt.
-
-Insite does not request or save a GitHub token. The [GitHub CLI manages credentials](https://cli.github.com/manual/gh_auth_login) in your system credential store when available, with a configuration-file fallback; `gh auth status` shows the storage location. Insite ignores inherited `GH_TOKEN` and `GH_TOKEN_*` variables. An inherited [`GITHUB_TOKEN`](https://cli.github.com/manual/gh_help_environment) is still passed to `gh` and can override its saved sign-in. No credentials or personal configuration files need to be added to the project.
+Insite ignores inherited `GH_TOKEN` and `GH_TOKEN_*` variables. An inherited [`GITHUB_TOKEN`](https://cli.github.com/manual/gh_help_environment) is still passed to `gh` and can override its saved sign-in. No credentials or personal configuration files need to be added to the project.
 
 ## Configuration and local storage
 
@@ -114,7 +109,7 @@ Insite starts blank until you select or import a changeset.
 Use the source picker at the top of the app:
 
 - **Recent changesets:** Reopen any of the last 10 changesets, including GitHub imports and uploaded diffs. Insite keeps their full snapshots locally, so reopening works after a refresh or server restart without downloading them again. Completed GitHub imports are remembered even if their tab was closed.
-- **GitHub:** Paste a pull request or commit URL after [configuring GitHub access](#configure-github-access). Insite uses your GitHub CLI sign-in, including access to private repositories, without requesting or storing tokens. Pull requests load their history and code using GitHub SSH access and a reusable local cache, with only a few API calls for metadata and commit lists. The source picker shows progress.
+- **GitHub:** Paste a pull request or commit URL after [configuring GitHub access](#configure-github-access). Private repositories work when your GitHub CLI account has access. Insite caches pull request history and code locally and uses the API for metadata and commit lists. The source picker shows progress.
 - **Saved files:** Put `.insite.json`, `.json`, `.diff`, or `.patch` files in `changesets/`, then select one from the saved list.
 - **Uploads:** Import a file directly from your computer. Export the current changeset from the same picker to save its JSON.
 

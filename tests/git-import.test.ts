@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fetchGitBlobs, loadGitCommits, loadGitNetFiles, readGitCommits, readGitNetFiles } from '../server/git-import';
+import { createGitFetcher, fetchGitBlobs, loadGitCommits, loadGitNetFiles, readGitCommits, readGitNetFiles } from '../server/git-import';
 
 const exec = promisify(execFile);
 
@@ -28,13 +28,14 @@ async function cachedRemote(directory: string, run: (cacheRoot: string, failNext
   const failNext = join(directory, 'fail-next-fetch');
   const gate = join(directory, 'hold-fetch');
   const previousPath = process.env.PATH;
-  // The wrapper keeps all Git operations real, redirects SSH to this fixture,
+  // The wrapper keeps all Git operations real, redirects downloads to this fixture,
   // and makes overlapping writes fail deterministically instead of by chance.
   await writeFile(join(bin, 'git'), `#!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const args = process.argv.slice(2);
+process.env.GIT_ALLOW_PROTOCOL = 'file';
 const repository = args[args.indexOf('-C') + 1];
 const writing = ['init', 'config', 'fetch'].some(command => args.includes(command));
 const fetching = args.includes('fetch');
@@ -284,7 +285,7 @@ test('simultaneous imports share a new cache without mixing pinned heads or over
   });
 });
 
-test('a failed cache write releases the queue for the next import', async () => {
+test('a non-authentication fetch failure releases the queue without retrying over HTTPS', async () => {
   await fixture(async (directory, git) => {
     await writeFile(join(directory, 'source.txt'), 'source\n');
     await git('add', '.'); await git('commit', '--quiet', '-m', 'Source');
@@ -294,8 +295,8 @@ test('a failed cache write releases the queue for the next import', async () => 
     await cachedRemote(directory, async (cacheRoot, failNext) => {
       await writeFile(failNext, '');
       const results = await Promise.allSettled([
-        loadGitCommits({ repo: 'fixture/project', headSha: hash, commitShas: [hash], cacheRoot }),
-        loadGitCommits({ repo: 'fixture/project', headSha: hash, commitShas: [hash], cacheRoot }),
+        loadGitCommits({ repo: 'fixture/project', headSha: hash, commitShas: [hash], cacheRoot }, createGitFetcher('ssh')),
+        loadGitCommits({ repo: 'fixture/project', headSha: hash, commitShas: [hash], cacheRoot }, createGitFetcher('ssh')),
       ]);
       const failure = results.find(result => result.status === 'rejected');
       const success = results.find(result => result.status === 'fulfilled');

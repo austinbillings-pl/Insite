@@ -1,8 +1,8 @@
 import type { Changeset, ChangesetCommit, FileChange } from '../src/lib/types';
 import { validateChangeset } from '../src/lib/changesets';
-import { loadGitCommits, loadGitNetFiles } from './git-import';
+import { createGitFetcher, loadGitCommits, loadGitNetFiles } from './git-import';
 import { getFileStats } from '../src/lib/playback';
-import { githubJson as json, withGitHubProgress } from './github-api';
+import { githubGitProtocol, githubJson as json, withGitHubProgress } from './github-api';
 
 export { githubEnvironment } from './github-api';
 const MAX_FILE_BYTES = 1_000_000;
@@ -166,8 +166,9 @@ async function importGitHubChangeset(value: unknown, onProgress?: ProgressCallba
     const pr = await json<{ title: string; commits: number; changed_files: number; head: { sha: string }; base: { sha: string }; merge_commit_sha: string | null }>(`repos/${repo}/pulls/${ref}`);
     const expected = { headSha: pr.head.sha, baseSha: pr.base.sha, commits: pr.commits, ...(pr.merge_commit_sha ? { mergeCommitSha: pr.merge_commit_sha } : {}) };
     const history = await fetchPullRequestHistory(repo, ref, expected, onProgress);
-    commits = await loadGitCommits({ repo, headSha: pr.head.sha, commitShas: history.refs, onProgress });
-    netFiles = await loadGitNetFiles({ repo, baseSha: history.mergeBaseSha, headSha: pr.head.sha, onProgress });
+    const fetchFromOrigin = createGitFetcher(await githubGitProtocol());
+    commits = await loadGitCommits({ repo, headSha: pr.head.sha, commitShas: history.refs, onProgress }, fetchFromOrigin);
+    netFiles = await loadGitNetFiles({ repo, baseSha: history.mergeBaseSha, headSha: pr.head.sha, onProgress }, fetchFromOrigin);
     title = pr.title;
   } else {
     commits = [await fetchCommit(repo, ref)];

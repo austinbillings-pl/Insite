@@ -11,6 +11,18 @@ export function githubEnvironment(): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'GH_TOKEN' && !key.startsWith('GH_TOKEN_')));
 }
 
+export async function githubGitProtocol(): Promise<'ssh' | 'https'> {
+  try {
+    const { stdout } = await exec('gh', ['config', 'get', 'git_protocol', '--host', 'github.com'], {
+      env: githubEnvironment(), timeout: 5000,
+    });
+    return stdout.trim() === 'ssh' ? 'ssh' : 'https';
+  } catch {
+    // A missing or unreadable preference should not prevent a signed-in import.
+    return 'https';
+  }
+}
+
 /** gh --include keeps rate-limit headers available even on HTTP failures. */
 export function parseGitHubResponse(output: string): GitHubResponse {
   let remaining = output;

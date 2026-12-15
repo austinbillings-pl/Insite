@@ -37,7 +37,8 @@ function environment(): NodeJS.ProcessEnv {
     // A terminal's GIT_DIR or object-directory overrides must never redirect
     // these operations into the user's checkout instead of the isolated cache.
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'GH_TOKEN' && !key.startsWith('GH_TOKEN_') && !key.startsWith('GIT_'))),
-    GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1',
+    // Git's authentication errors are used to decide when to retry over HTTPS.
+    LC_ALL: 'C', GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'false', GH_PROMPT_DISABLED: '1', GIT_NO_LAZY_FETCH: '1',
     GIT_SSH_COMMAND: 'ssh -oBatchMode=yes -oConnectTimeout=15',
   };
 }
@@ -60,9 +61,7 @@ async function git(repository: string, args: string[], input?: string, timeout =
       if (failure) { reject(failure); return; }
       if (code !== 0) {
         const detail = Buffer.concat(errors).toString('utf8').trim();
-        reject(new Error(/Permission denied|Could not read from remote/i.test(detail)
-          ? 'GitHub SSH access failed. Check that your SSH key has access to this repository.'
-          : `Could not read the GitHub repository${detail ? `: ${detail}` : '.'}`));
+        reject(new Error(`Could not read the GitHub repository${detail ? `: ${detail}` : '.'}`));
       } else accept(Buffer.concat(output));
     });
     child.stdin.on('error', () => { /* A failed Git command may close stdin before its error is reported. */ });
@@ -236,11 +235,49 @@ async function readChanges(repository: string, commits: Metadata[], onProgress?:
   return result;
 }
 
-/** A partial clone has commits whose blobs are absent; do not advertise them as haves. */
-export async function fetchGitBlobs(repository: string, missing: string[], onProgress?: Progress): Promise<void> {
+// Keep the cache's SSH origin stable across concurrent imports. Only this Git
+// command uses HTTPS and asks gh for credentials instead of other Git helpers.
+const httpsConfig = [
+  '-c', 'url.https://github.com/.insteadOf=git@github.com:',
+  '-c', 'credential.https://github.com.helper=',
+  '-c', 'credential.https://github.com.helper=!gh auth git-credential',
+];
+const sshAccessError = /permission denied \(publickey|git@github\.com: permission denied|could not read from remote|host key verification failed|cannot run ssh|transport 'ssh' not allowed|ssh:|repository not found/i;
+const httpsAccessError = /authentication failed|could not read (username|password)|terminal prompts disabled|repository not found|returned error: (401|403)/i;
+
+/** Share the selected protocol across all history and file downloads for one PR. */
+export function createGitFetcher(protocol: 'ssh' | 'https' = 'https') {
+  return (directory: string, args: string[], input?: string) => writeCache(directory, async () => {
+    // A partial clone can have the commits but lack the requested blobs.
+    const command = [
+      ...(input ? ['-c', 'fetch.negotiationAlgorithm=noop'] : []),
+      'fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--no-auto-maintenance',
+      '--recurse-submodules=no', '--filter=blob:none', ...args,
+    ];
+    if (protocol === 'ssh') {
+      try {
+        await git(directory, command, input, 180_000);
+        return;
+      } catch (error) {
+        if (!(error instanceof Error) || !sshAccessError.test(error.message)) throw error;
+        protocol = 'https';
+      }
+    }
+    try {
+      await git(directory, [...httpsConfig, ...command], input, 180_000);
+    } catch (error) {
+      if (error instanceof Error && httpsAccessError.test(error.message)) {
+        throw new Error('GitHub denied access to the repository. Run gh auth status --hostname github.com and check that your account can read it.');
+      }
+      throw error;
+    }
+  });
+}
+
+export async function fetchGitBlobs(repository: string, missing: string[], onProgress?: Progress, fetchFromOrigin = createGitFetcher()): Promise<void> {
   for (let start = 0; start < missing.length; start += 100) {
     onProgress?.({ message: 'Downloading file contents', completed: start, total: missing.length });
-    await writeCache(repository, () => git(repository, ['-c', 'fetch.negotiationAlgorithm=noop', 'fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--no-auto-maintenance', '--recurse-submodules=no', '--filter=blob:none', '--stdin', 'origin'], missing.slice(start, start + 100).join('\n') + '\n', 180_000));
+    await fetchFromOrigin(repository, ['--stdin', 'origin'], missing.slice(start, start + 100).join('\n') + '\n');
   }
   onProgress?.({ message: 'Downloading file contents', completed: missing.length, total: missing.length });
 }
@@ -264,14 +301,14 @@ async function prepareCache(repo: string, cacheRoot: string): Promise<string> {
 }
 
 /** Fetch a PR's pinned head into an isolated, reusable partial Git cache. */
-export async function loadGitCommits({ repo, headSha, commitShas, onProgress, cacheRoot = process.env.INSITE_GIT_CACHE_DIR ?? resolve(projectRoot, '.insite-cache/github') }: Options): Promise<ChangesetCommit[]> {
+export async function loadGitCommits({ repo, headSha, commitShas, onProgress, cacheRoot = process.env.INSITE_GIT_CACHE_DIR ?? resolve(projectRoot, '.insite-cache/github') }: Options, fetchFromOrigin = createGitFetcher()): Promise<ChangesetCommit[]> {
   if (!SHA.test(headSha)) throw new Error('Invalid GitHub commit.');
   validateShas(commitShas);
   const directory = await prepareCache(repo, cacheRoot);
   let available = false;
   for (let attempt = 0; attempt < 3; attempt++) {
     onProgress?.({ message: 'Downloading repository history' });
-    await writeCache(directory, () => git(directory, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--no-auto-maintenance', '--recurse-submodules=no', '--filter=blob:none', `--depth=${(commitShas.length + 1) * 2 ** attempt}`, 'origin', `+${headSha}:refs/insite/commits/${headSha}`], undefined, 180_000));
+    await fetchFromOrigin(directory, [`--depth=${(commitShas.length + 1) * 2 ** attempt}`, 'origin', `+${headSha}:refs/insite/commits/${headSha}`]);
     const commits = await objectInfo(directory, commitShas);
     if (commits.size !== commitShas.length) continue;
     const entries = await metadata(directory, commitShas);
@@ -279,11 +316,11 @@ export async function loadGitCommits({ repo, headSha, commitShas, onProgress, ca
     if ((await objectInfo(directory, parents)).size === parents.length) { available = true; break; }
   }
   if (!available) throw new Error('GitHub history changed or could not be downloaded completely. Try loading the pull request again.');
-  return readGitCommits(directory, commitShas, onProgress, missing => fetchGitBlobs(directory, missing, onProgress));
+  return readGitCommits(directory, commitShas, onProgress, missing => fetchGitBlobs(directory, missing, onProgress, fetchFromOrigin));
 }
 
 /** The caller supplies GitHub's merge-base SHA, which is the PR's before state. */
-export async function loadGitNetFiles({ repo, baseSha, headSha, onProgress, cacheRoot = process.env.INSITE_GIT_CACHE_DIR ?? resolve(projectRoot, '.insite-cache/github') }: NetOptions): Promise<FileChange[]> {
+export async function loadGitNetFiles({ repo, baseSha, headSha, onProgress, cacheRoot = process.env.INSITE_GIT_CACHE_DIR ?? resolve(projectRoot, '.insite-cache/github') }: NetOptions, fetchFromOrigin = createGitFetcher()): Promise<FileChange[]> {
   if (!SHA.test(baseSha) || !SHA.test(headSha)) throw new Error('Invalid GitHub comparison.');
   const directory = await prepareCache(repo, cacheRoot);
   if (baseSha === headSha) return [];
@@ -291,8 +328,8 @@ export async function loadGitNetFiles({ repo, baseSha, headSha, onProgress, cach
   const missing = [baseSha, headSha].filter(sha => !present.has(sha));
   if (missing.length) {
     onProgress?.({ message: 'Downloading comparison history' });
-    await writeCache(directory, () => git(directory, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--no-auto-maintenance', '--recurse-submodules=no', '--filter=blob:none', '--depth=1', 'origin', ...missing.map(sha => `+${sha}:refs/insite/commits/${sha}`)], undefined, 180_000));
+    await fetchFromOrigin(directory, ['--depth=1', 'origin', ...missing.map(sha => `+${sha}:refs/insite/commits/${sha}`)]);
   }
   onProgress?.({ message: 'Preparing combined changes' });
-  return readGitNetFiles(directory, baseSha, headSha, onProgress, oids => fetchGitBlobs(directory, oids, onProgress));
+  return readGitNetFiles(directory, baseSha, headSha, onProgress, oids => fetchGitBlobs(directory, oids, onProgress, fetchFromOrigin));
 }
