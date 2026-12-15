@@ -157,7 +157,7 @@ For GitHub pull requests, both views show one box per file in the overall PR dif
 | Pause and fit all files / close a panel | Esc |
 | Show shortcuts | ? |
 
-Drag the canvas to pan and use the zoom controls. The typing-speed slider ranges from **1 to 100 characters per second**, with 12 as the default. It controls both typing and backspacing and can be adjusted during playback. Your selected speed is remembered in this browser when you refresh or reopen Insite.
+Drag the canvas to pan and use the zoom controls. The typing-speed slider ranges from **1 to 200 characters per second**, with 12 as the default. It controls both typing and backspacing and can be adjusted during playback. Your selected speed is remembered in this browser when you refresh or reopen Insite.
 
 Click a file box to select it. Play continues that file’s remaining changes across commits, preserving progress in other files. A fully changed selected file disables Play. Click the canvas or clear the file selection in the player to resume all remaining files. Sidebar navigation can explicitly seek to an earlier file change or commit.
 

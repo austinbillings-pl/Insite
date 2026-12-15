@@ -44,7 +44,7 @@ export interface Timeline {
 const encoder = new TextEncoder();
 const splitLines = (code: string) => code.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 
-export const MAX_TYPING_SPEED = 100;
+export const MAX_TYPING_SPEED = 200;
 
 export function clampTypingSpeed(value: number): number {
   return Number.isFinite(value) ? Math.max(1, Math.min(MAX_TYPING_SPEED, value)) : 12;

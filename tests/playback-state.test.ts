@@ -140,14 +140,15 @@ test('pause freezes a partial step and completed selected holds can stop cleanly
   assert.equal(canPlaybackPlay(model, state), false);
 });
 
-test('typing speed is clamped to 1–100 Unicode characters per second', () => {
+test('typing speed is clamped to 1–200 Unicode characters per second', () => {
   assert.equal(getOperationDelay({ text: 'x' }, 1), 1000);
   assert.equal(getOperationDelay({ text: '😀' }, 25), 40);
   assert.equal(getOperationDelay({ text: '😀' }, 40), 25);
   assert.equal(getOperationDelay({ text: '😀é' }, 10), 200);
   assert.equal(getOperationDelay({ text: 'x' }, 0), 1000);
   assert.equal(getOperationDelay({ text: '😀' }, 100), 10);
-  assert.equal(getOperationDelay({ text: 'x' }, 200), 10);
+  assert.equal(getOperationDelay({ text: 'x' }, 200), 5);
+  assert.equal(getOperationDelay({ text: 'x' }, 201), 5);
   assert.equal(getOperationDelay({ text: 'x' }, NaN), 1000 / 12);
 });
 
