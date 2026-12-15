@@ -108,7 +108,7 @@ Insite starts blank until you select or import a changeset.
 
 Use the source picker at the top of the app:
 
-- **Recent changesets:** Reopen any of the last 10 changesets, including GitHub imports and uploaded diffs. Insite keeps their full snapshots locally, so reopening works after a refresh or server restart without downloading them again. Completed GitHub imports are remembered even if their tab was closed.
+- **Recent changesets:** Reopen any of the last 10 changesets, including GitHub imports and uploaded diffs. Insite keeps their full snapshots locally, so reopening works after a refresh or server restart without downloading them again. Select **Clear** to remove the list and its local snapshots. The current changeset stays open, and saved files and cached Git repositories are unchanged. Completed GitHub imports are remembered even if their tab was closed.
 - **GitHub:** Paste a pull request or commit URL after [configuring GitHub access](#configure-github-access). Private repositories work when your GitHub CLI account has access. Insite caches pull request history and code locally and uses the API for metadata and commit lists. The source picker shows progress.
 - **Saved files:** Put `.insite.json`, `.json`, `.diff`, or `.patch` files in `changesets/`, then select one from the saved list.
 - **Uploads:** Import a file directly from your computer. Export the current changeset from the same picker to save its JSON.

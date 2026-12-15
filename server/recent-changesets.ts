@@ -126,6 +126,15 @@ export function createRecentChangesetStore(directory: string) {
       return queue(async () => (await index()).map(summary));
     },
 
+    clear(): Promise<void> {
+      return queue(async () => {
+        const entries = await index();
+        if (!entries.length) return;
+        await saveIndex([]);
+        await prune(entries);
+      });
+    },
+
     open(key: string): Promise<Changeset | null> {
       if (!KEY.test(key)) return Promise.resolve(null);
       return queue(async () => {

@@ -62,6 +62,41 @@ test('recent history keeps ten snapshots and prunes only evicted cache files', a
   });
 });
 
+test('clearing recents removes stored snapshots and preserves unrelated files', async () => {
+  await fixture(async directory => {
+    const store = createRecentChangesetStore(directory);
+    const first = await store.remember(changeset('one'));
+    const second = await store.remember(changeset('two'));
+    const saved = join(directory, 'saved.insite.json');
+    await writeFile(saved, 'unrelated');
+
+    await store.clear();
+    const reopened = createRecentChangesetStore(directory);
+    assert.deepEqual(await reopened.list(), []);
+    assert.equal(await reopened.open(first.key), null);
+    assert.equal(await reopened.open(second.key), null);
+    assert.deepEqual((await readdir(directory)).filter(name => name.endsWith('.insite.json')), ['saved.insite.json']);
+    assert.equal(await readFile(saved, 'utf8'), 'unrelated');
+  });
+});
+
+test('clearing an empty history is safe and queued changes after a clear survive', async () => {
+  await fixture(async directory => {
+    const root = join(directory, 'recents');
+    const first = createRecentChangesetStore(root);
+    const second = createRecentChangesetStore(root);
+    await first.clear();
+    assert.deepEqual(await first.list(), []);
+    const [, , next] = await Promise.all([
+      first.remember(changeset('before')),
+      second.clear(),
+      first.remember(changeset('after')),
+    ]);
+    assert.deepEqual(await second.list(), [next]);
+    assert.deepEqual(await second.open(next.key), changeset('after'));
+  });
+});
+
 test('concurrent updates through separate store handles do not lose recent changesets', async () => {
   await fixture(async directory => {
     const first = createRecentChangesetStore(directory);

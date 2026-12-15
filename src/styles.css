@@ -52,6 +52,8 @@ kbd{font-family:inherit;font-size:10px;color:#a6a8aa;background:#232526;border:1
 .source-url button{background:#ff5c69;color:#1d1d1d;width:30px;height:30px;flex-shrink:0;border-radius:4px;display:grid;place-items:center}
 .source-hint{font-size:10px;color:#838789;margin-top:9px;line-height:1.6}
 .source-section-label{margin-top:24px}
+.clear-recents{margin:-5px 0 -5px auto;padding:0 8px;height:24px;border-radius:5px;background:transparent;color:#c4c8ca;font-size:11px;font-weight:500}
+.clear-recents:hover:not(:disabled),.clear-recents:focus-visible{background:#ff5c6912;color:var(--accent)}
 .saved-list{display:flex;flex-direction:column;gap:5px}
 .saved-item{display:flex;align-items:center;gap:10px;padding:10px 8px;background:transparent;text-align:left;border-radius:6px}
 .saved-item:hover{background:#ffffff06}

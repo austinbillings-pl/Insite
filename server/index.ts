@@ -56,6 +56,9 @@ async function api(req: IncomingMessage, res: ServerResponse, pathname: string):
       respond(res, changeset ? 200 : 404, changeset ? packChangeset(changeset) : { error: 'Saved changeset not found.' });
     } else if (req.method === 'GET' && pathname === '/api/recents') {
       respond(res, 200, await recentChangesets.list());
+    } else if (req.method === 'DELETE' && pathname === '/api/recents') {
+      await recentChangesets.clear();
+      respond(res, 200, []);
     } else if (req.method === 'GET' && pathname.startsWith('/api/recents/')) {
       const key = decodeURIComponent(pathname.slice('/api/recents/'.length));
       const changeset = await recentChangesets.open(key);

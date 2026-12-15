@@ -114,6 +114,25 @@ test('recent upload routes preserve snapshots, concurrent entries, recency, and 
   });
 });
 
+test('DELETE /api/recents clears history and old snapshot URLs stay unavailable after restart', async () => {
+  await fixture(async ({ request, restart }) => {
+    const response = await request('/api/recents', upload(changeset('old')));
+    assert.equal(response.status, 201);
+    const { key } = await response.json() as RecentChangesetSummary;
+    const cleared = await request('/api/recents', { method: 'DELETE' });
+    assert.equal(cleared.status, 200);
+    assert.deepEqual(await cleared.json(), []);
+    assert.deepEqual(await (await request('/api/recents')).json(), []);
+
+    await restart();
+    assert.deepEqual(await (await request('/api/recents')).json(), []);
+    assert.equal((await request(`/api/recents/${key}`)).status, 404);
+    const next = await request('/api/recents', upload(changeset('new')));
+    assert.equal(next.status, 201);
+    assert.deepEqual(await (await request('/api/recents')).json(), [await next.json()]);
+  });
+});
+
 test('opening a saved changeset adds it to recents without requiring an upload', async () => {
   await fixture(async ({ request }) => {
     const library = await (await request('/api/changesets')).json() as { id: string }[];
